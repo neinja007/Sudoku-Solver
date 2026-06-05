@@ -54,6 +54,7 @@ export type StepReturn = {
 	guessedCells: number[];
 	proof?: ContainerProof;
 	nextInput: StepInput;
+	nextStepInfo?: StepReturn;
 };
 
 type ContainerDescriptor = {
@@ -98,15 +99,33 @@ export const goManualStep = (input: StepInput): StepReturn => {
 	}
 
 	if (input.stage === 'fixedOnly') {
+		const candidateHighlights = candidatesBoard.reduce<number[]>(
+			(highlights, cell, i) =>
+				cell.length > 1 || (cell.length === 1 && board[i]?.length === 0) ? [...highlights, i] : highlights,
+			[]
+		);
+		const singles = board.reduce<number[]>(
+			(highlights, cell, i) =>
+				cell.length !== 1 && candidatesBoard[i]!.length === 1 ? [...highlights, i] : highlights,
+			[]
+		);
+
 		return buildReturn({
 			message: 'We have now found the candidates for each free cell. Close to solved!',
-			highlights: candidatesBoard.reduce<number[]>(
-				(highlights, cell, i) => (cell.length > 1 ? [...highlights, i] : highlights),
-				[]
-			),
+			highlights: candidateHighlights,
 			newBoard: candidatesBoard,
 			stage: 'candidatesDisplayed',
-			branchStack
+			branchStack,
+			nextStepInfo:
+				singles.length > 0
+					? buildReturn({
+							message: "Some cells only have one possible option! We can fill 'em in safely.",
+							highlights: singles,
+							newBoard: candidatesBoard,
+							stage: 'candidatesDisplayed',
+							branchStack
+						})
+					: undefined
 		});
 	}
 
@@ -375,7 +394,8 @@ const buildReturn = ({
 	newBoard,
 	stage,
 	branchStack,
-	proof
+	proof,
+	nextStepInfo
 }: {
 	message: string;
 	highlights: number[];
@@ -383,6 +403,7 @@ const buildReturn = ({
 	stage: StepStage;
 	branchStack: GuessFrame[];
 	proof?: ContainerProof;
+	nextStepInfo?: StepReturn;
 }): StepReturn => {
 	const clonedBoard = cloneBoard(newBoard);
 	const clonedStack = cloneBranchStack(branchStack);
@@ -399,7 +420,30 @@ const buildReturn = ({
 			board: cloneBoard(clonedBoard),
 			stage,
 			branchStack: cloneBranchStack(clonedStack)
-		}
+		},
+		nextStepInfo: cloneStepReturn(nextStepInfo)
+	};
+};
+
+const cloneStepReturn = (step?: StepReturn): StepReturn | undefined => {
+	if (!step) {
+		return undefined;
+	}
+
+	return {
+		message: step.message,
+		highlights: [...step.highlights],
+		newBoard: cloneBoard(step.newBoard),
+		stage: step.stage,
+		branchStack: cloneBranchStack(step.branchStack),
+		guessedCells: [...step.guessedCells],
+		proof: step.proof,
+		nextInput: {
+			board: cloneBoard(step.nextInput.board),
+			stage: step.nextInput.stage,
+			branchStack: cloneBranchStack(step.nextInput.branchStack)
+		},
+		nextStepInfo: cloneStepReturn(step.nextStepInfo)
 	};
 };
 
