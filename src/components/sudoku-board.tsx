@@ -9,7 +9,7 @@ const SudokuBoard = ({ board, highlights }: SudokuBoardProps) => {
 	const boxes = getBoxes(board);
 
 	return (
-		<div className='rounded-xl outline-2 outline-pink-500 shadow-2xl shadow-pink-800 size-150 grid grid-cols-3 grid-rows-3 overflow-hidden'>
+		<div className='rounded-xl outline-2 outline-pink-500 shadow-2xl shadow-pink-800 size-150 grid grid-cols-3 grid-rows-3 overflow-hidden select-none'>
 			{Array(9)
 				.fill(null)
 				.map((_, bi) => (
