@@ -91,7 +91,7 @@ export const goManualStep = (input: StepInput): StepReturn => {
 	if (check.solved) {
 		return buildReturn({
 			message: 'Solved! Too easy. You gotta try a harder sudoku!',
-			highlights: candidatesBoard.map((_, i) => i),
+			highlights: [],
 			newBoard: candidatesBoard,
 			stage: 'solved',
 			branchStack
@@ -121,8 +121,8 @@ export const goManualStep = (input: StepInput): StepReturn => {
 					? buildReturn({
 							message: "Some cells only have one possible option! We can fill 'em in safely.",
 							highlights: singles,
-							newBoard: candidatesBoard,
-							stage: 'candidatesDisplayed',
+							newBoard: getFixedNumbersBoard(candidatesBoard),
+							stage: 'fixedOnly',
 							branchStack
 						})
 					: undefined
