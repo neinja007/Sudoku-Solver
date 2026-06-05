@@ -3,8 +3,8 @@ import Link from 'next/link';
 export default function Home() {
 	return (
 		<div>
-			<div className='flex items-center flex-col'>
-				<h1 className='text-4xl font-bold text-center mt-10'>Welcome to Sudoku Solver!</h1>
+			<div className='flex items-center flex-col gap-2'>
+				<h1 className='text-4xl font-bold text-center mt-10'>Welcome to the Sudoku Solver!</h1>
 				<div>
 					Programmed by{' '}
 					<Link
