@@ -32,8 +32,8 @@ const SudokuBoard = ({ board, highlights, guessedCells = [] }: SudokuBoardProps)
 								<div
 									key={i}
 									className={cn(
-										'outline outline-gray-500 h-full w-full',
-										highlightBoxes[bi][i][0] === '1' ? 'bg-yellow-600' : '',
+										'outline outline-gray-500 h-full w-full transition-all',
+										highlightBoxes[bi][i][0] === '1' ? 'bg-sky-800' : '',
 										guessedBoxes[bi][i][0] === '1' ? 'text-red-500' : ''
 									)}
 								>
