@@ -28,7 +28,17 @@ export default function Home() {
 			</div>
 			<div className='flex justify-center mt-8'>
 				{board.flat().length > 0 ? (
-					<div></div>
+					<div>
+						<Button
+							onClick={() => {
+								setBoard(
+									sudokus[Math.floor(Math.random() * sudokus.length)].split('').map((c) => (c === '0' ? [] : [c]))
+								);
+							}}
+						>
+							Next Step
+						</Button>
+					</div>
 				) : (
 					<div>
 						<Button
