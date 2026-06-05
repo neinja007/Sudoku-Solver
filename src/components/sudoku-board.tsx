@@ -42,13 +42,17 @@ const SudokuBoard = ({ board, highlights, guessedCells = [] }: SudokuBoardProps)
 									) : boxes[bi][i].length <= 4 ? (
 										<div className='grid grid-cols-2 grid-rows-2'>
 											{boxes[bi][i].map((n) => (
-												<div key={n}>{n}</div>
+												<div className='flex items-center justify-center h-full w-full text-2xl' key={n}>
+													{n}
+												</div>
 											))}
 										</div>
 									) : (
 										<div className='grid grid-cols-3 grid-rows-3'>
 											{boxes[bi][i].map((n) => (
-												<div key={n}>{n}</div>
+												<div className='flex items-center justify-center h-full w-full text-md' key={n}>
+													{n}
+												</div>
 											))}
 										</div>
 									)}
