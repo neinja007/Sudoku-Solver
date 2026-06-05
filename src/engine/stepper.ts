@@ -1,6 +1,7 @@
 import {
 	findCellCandidates,
 	findSmallestCandidateIndex,
+	getFixedNumbersBoard,
 	getIndices,
 	hasPossibleSolution,
 	numbers,
@@ -10,13 +11,7 @@ import {
 
 export type { Board, Digit } from '@/engine';
 
-export type StepStage =
-	| 'fixedOnly'
-	| 'candidatesDisplayed'
-	| 'guessing'
-	| 'backtracking'
-	| 'solved'
-	| 'impossible';
+export type StepStage = 'fixedOnly' | 'candidatesDisplayed' | 'guessing' | 'backtracking' | 'solved' | 'impossible';
 
 export type ContainerType = 'row' | 'column' | 'box';
 
@@ -94,7 +89,7 @@ export const goManualStep = (input: StepInput): StepReturn => {
 
 	if (check.solved) {
 		return buildReturn({
-			message: 'Solved. Every row, column, and box now contains 1 through 9.',
+			message: 'Solved! Too easy. You gotta try a harder sudoku!',
 			highlights: candidatesBoard.map((_, i) => i),
 			newBoard: candidatesBoard,
 			stage: 'solved',
@@ -104,26 +99,30 @@ export const goManualStep = (input: StepInput): StepReturn => {
 
 	if (input.stage === 'fixedOnly') {
 		return buildReturn({
-			message: 'We have now found the candidates for each free cell.',
-			highlights: candidatesBoard.reduce<number[]>((highlights, cell, i) => (cell.length > 1 ? [...highlights, i] : highlights), []),
+			message: 'We have now found the candidates for each free cell. Close to solved!',
+			highlights: candidatesBoard.reduce<number[]>(
+				(highlights, cell, i) => (cell.length > 1 ? [...highlights, i] : highlights),
+				[]
+			),
 			newBoard: candidatesBoard,
 			stage: 'candidatesDisplayed',
 			branchStack
 		});
 	}
 
-	if (!sameCandidateBoard(board, candidatesBoard)) {
+	if (!sameFixedBoard(board, candidatesBoard)) {
 		const singles = board.reduce<number[]>(
-			(highlights, cell, i) => (cell.length !== 1 && candidatesBoard[i]!.length === 1 ? [...highlights, i] : highlights),
+			(highlights, cell, i) =>
+				cell.length !== 1 && candidatesBoard[i]!.length === 1 ? [...highlights, i] : highlights,
 			[]
 		);
 
 		return buildReturn({
 			message:
 				singles.length > 0
-					? 'These cells now have only one candidate, so we can safely fix them.'
-					: 'The existing assumptions removed some candidates, so we update the board before guessing again.',
-			highlights: singles.length > 0 ? singles : changedCandidateCells(board, candidatesBoard),
+					? "Some cells only have one possible option! We can fill 'em in safely."
+					: 'Hm. No cells with only one candidate, this means we have to start guessing and eliminating. Tricky! But not enough to beat me...',
+			highlights: singles,
 			newBoard: candidatesBoard,
 			stage: 'candidatesDisplayed',
 			branchStack
@@ -134,7 +133,7 @@ export const goManualStep = (input: StepInput): StepReturn => {
 
 	if (guessIndex === -1) {
 		return buildReturn({
-			message: 'No contradiction is visible, but there is no useful candidate cell left to branch on.',
+			message: 'There is no candidate left to try! This is impossible.',
 			highlights: [],
 			newBoard: candidatesBoard,
 			stage: 'impossible',
@@ -157,7 +156,7 @@ export const goManualStep = (input: StepInput): StepReturn => {
 	nextBoard[guessIndex] = [candidate];
 
 	return buildReturn({
-		message: `No forced move is available, so we assume ${formatCell(guessIndex)} is ${candidate} and test that branch.`,
+		message: `Let's assume that ${formatCell(guessIndex)} is ${candidate} and see if that works!`,
 		highlights: [guessIndex],
 		newBoard: nextBoard,
 		stage: 'guessing',
@@ -189,9 +188,9 @@ const handleContradiction = (board: Board, branchStack: GuessFrame[], proof?: Co
 			nextStack[nextStack.length - 1] = nextFrame;
 
 			return buildReturn({
-				message: `${proof?.message ?? 'This branch cannot work.'} Reject ${rejected.join(', ')}. Next, try ${formatCell(
+				message: `${proof?.message ?? 'The guess therefore cannot work.'} We Reject ${rejected.join(', ')}. Let's now try ${formatCell(
 					frame.cellIndex
-				)} = ${nextCandidate}.`,
+				)} = ${nextCandidate}!`,
 				highlights: uniqueNumbers([...(proof?.highlights ?? []), frame.cellIndex]),
 				newBoard: nextBoard,
 				stage: 'backtracking',
@@ -204,7 +203,7 @@ const handleContradiction = (board: Board, branchStack: GuessFrame[], proof?: Co
 	}
 
 	return buildReturn({
-		message: `${proof?.message ?? 'This board has a contradiction.'} There are no remaining branches to try.`,
+		message: `${proof?.message ?? 'This board has a contradiction.'} There is nothing left to try! This is impossible!`,
 		highlights: proof?.highlights ?? [],
 		newBoard: board,
 		stage: 'impossible',
@@ -290,7 +289,7 @@ const checkContainer = (container: ContainerDescriptor): { solved: boolean; proo
 				label: container.label,
 				cellIndices: container.cellIndices,
 				reason: 'emptyCandidateCell',
-				message: `${container.label} has a free cell with no possible candidates.`,
+				message: `${container.label} has a free cell with no possible candidates! That's not possible.`,
 				highlights: [emptyCandidate.cellIndex],
 				missingNumbers: missing,
 				candidateCells: candidateEntries
@@ -312,7 +311,7 @@ const checkContainer = (container: ContainerDescriptor): { solved: boolean; proo
 				label: container.label,
 				cellIndices: container.cellIndices,
 				reason: 'impossibleCandidateMatching',
-				message: `${container.label} cannot place all missing numbers with the current candidates.`,
+				message: `${container.label} cannot contain all missing numbers, given the options we have! We'll have to discard that.`,
 				highlights: candidateEntries.map(({ cellIndex }) => cellIndex),
 				missingNumbers: missing,
 				candidateCells: candidateEntries
@@ -354,10 +353,12 @@ const getContainerDescriptors = (board: Board): ContainerDescriptor[] => {
 	}));
 };
 
-const sameCandidateBoard = (board1: Board, board2: Board): boolean => board1.every((cell, i) => cell.join('') === board2[i]!.join(''));
+const sameFixedBoard = (board1: Board, board2: Board): boolean => {
+	const fixedBoard1 = getFixedNumbersBoard(board1);
+	const fixedBoard2 = getFixedNumbersBoard(board2);
 
-const changedCandidateCells = (board1: Board, board2: Board): number[] =>
-	board1.reduce<number[]>((changed, cell, i) => (cell.join('') !== board2[i]!.join('') ? [...changed, i] : changed), []);
+	return fixedBoard1.every((cell, i) => cell.join('') === fixedBoard2[i]!.join(''));
+};
 
 const cloneBoard = (board: Board): Board => board.map((cell) => [...cell]);
 
