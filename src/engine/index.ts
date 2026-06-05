@@ -1,6 +1,10 @@
-const numbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+export type Digit = string;
+export type Cell = Digit[];
+export type Board = Cell[];
 
-const getRows = (board: string[][]) => {
+export const numbers: Digit[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+export const getRows = (board: string[][]) => {
 	const rows = [];
 	for (let r = 0; r < 9; r++) {
 		rows.push(board.slice(r * 9, (r + 1) * 9));
@@ -9,7 +13,7 @@ const getRows = (board: string[][]) => {
 	return rows;
 };
 
-const getCols = (board: string[][]) => {
+export const getCols = (board: string[][]) => {
 	const cols = [];
 	for (let c = 0; c < 9; c++) {
 		cols.push(board.filter((_, i) => i % 9 === c));
@@ -18,7 +22,7 @@ const getCols = (board: string[][]) => {
 	return cols;
 };
 
-const getIndices = (i: number) => {
+export const getIndices = (i: number) => {
 	const ri = Math.floor(i / 9);
 	const ci = i % 9;
 
@@ -51,7 +55,7 @@ export const getBoxes = (board: string[][]) => {
 
 const getContainers = (board: string[][]) => [...getRows(board), ...getCols(board), ...getBoxes(board)];
 
-const hasPossibleSolution = (missing: string[], candidateNumbers: string[][]): boolean => {
+export const hasPossibleSolution = (missing: string[], candidateNumbers: string[][]): boolean => {
 	const candidates = candidateNumbers
 		.map((candidateNums) => candidateNums.filter((n) => missing.includes(n)))
 		.sort((a, b) => a.length - b.length);
@@ -127,7 +131,7 @@ const checkSudoku = (board: string[][]) => {
 	};
 };
 
-const getFixedNumbersBoard = (board: string[][]) => {
+export const getFixedNumbersBoard = (board: string[][]) => {
 	return board.map((cell) => (cell.length > 1 ? [] : cell));
 };
 
@@ -137,7 +141,7 @@ const getSimpleBoard = (board: string[][]) => {
 		.join('');
 };
 
-const findCellCandidates = (board: string[][]) => {
+export const findCellCandidates = (board: string[][]) => {
 	const fixedBoard = getFixedNumbersBoard(board);
 	const rows = getRows(fixedBoard);
 	const cols = getCols(fixedBoard);
@@ -160,7 +164,7 @@ const sameBoard = (board1: string[][], board2: string[][]) => {
 	return getSimpleBoard(board1) === getSimpleBoard(board2);
 };
 
-const findSmallestCandidateIndex = (board: string[][]) => {
+export const findSmallestCandidateIndex = (board: string[][]) => {
 	return board.reduce((bestIndex, cell, i) => {
 		if (cell.length <= 1) {
 			return bestIndex;
