@@ -21,11 +21,11 @@ const SudokuBoard = ({ board, highlights, guessedCells = [] }: SudokuBoardProps)
 	);
 
 	return (
-		<div className='rounded-xl outline-2 outline-pink-500 shadow-2xl shadow-pink-800 size-150 grid grid-cols-3 grid-rows-3 overflow-hidden select-none'>
+		<div className='rounded-xl outline-4 outline-pink-500 shadow-2xl shadow-pink-800 size-150 grid grid-cols-3 grid-rows-3 overflow-hidden select-none'>
 			{Array(9)
 				.fill(null)
 				.map((_, bi) => (
-					<div key={bi} className='outline outline-sky-500 h-full w-full grid grid-cols-3 grid-rows-3'>
+					<div key={bi} className='outline-2 outline-sky-500 h-full w-full grid grid-cols-3 grid-rows-3'>
 						{Array(9)
 							.fill(null)
 							.map((_, i) => (
