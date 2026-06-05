@@ -1,4 +1,5 @@
 import { getBoxes } from '@/engine';
+import { cn } from '@/lib/utils';
 
 type SudokuBoardProps = {
 	board: string[][];
@@ -7,6 +8,11 @@ type SudokuBoardProps = {
 
 const SudokuBoard = ({ board, highlights }: SudokuBoardProps) => {
 	const boxes = getBoxes(board);
+	const highlightBoxes = getBoxes(
+		Array(81)
+			.fill('0')
+			.map((_, i) => (highlights.includes(i) ? ['1'] : ['0']))
+	);
 
 	return (
 		<div className='rounded-xl outline-2 outline-pink-500 shadow-2xl shadow-pink-800 size-150 grid grid-cols-3 grid-rows-3 overflow-hidden select-none'>
@@ -17,7 +23,13 @@ const SudokuBoard = ({ board, highlights }: SudokuBoardProps) => {
 						{Array(9)
 							.fill(null)
 							.map((_, i) => (
-								<div key={i} className='outline outline-gray-500 -z-10 h-full w-full'>
+								<div
+									key={i}
+									className={cn(
+										'outline outline-gray-500 -z-10 h-full w-full',
+										highlightBoxes[bi][i][0] === '1' ? 'bg-yellow-300' : ''
+									)}
+								>
 									{boxes[bi][i].length === 0 ? null : boxes[bi][i].length === 1 ? (
 										<div className='flex items-center justify-center h-full w-full text-4xl'>{boxes[bi][i][0]}</div>
 									) : boxes[bi][i].length <= 4 ? (
