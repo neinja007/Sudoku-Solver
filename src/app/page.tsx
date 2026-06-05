@@ -3,7 +3,7 @@
 import SudokuBoard from '@/components/sudoku-board';
 import { Button } from '@/components/ui/button';
 import { sudokus } from '@/data';
-import { createInitialStepInput, goManualStep, type StepInput } from '@/engine/stepper';
+import { createInitialStepInput, goManualStep, type StepInput, type StepReturn } from '@/engine/stepper';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -13,6 +13,23 @@ export default function Home() {
 	const [message, setMessage] = useState('');
 	const [highlights, setHighlights] = useState<number[]>([]);
 	const [guessedCells, setGuessedCells] = useState<number[]>([]);
+	const [nextStepInfo, setNextStepInfo] = useState<StepReturn | null>(null);
+
+	const resetStepperDisplay = () => {
+		setMessage('');
+		setHighlights([]);
+		setGuessedCells([]);
+		setNextStepInfo(null);
+	};
+
+	const applyStep = (step: StepReturn) => {
+		setBoard(step.newBoard);
+		setStepInput(step.nextInput);
+		setMessage(step.message);
+		setHighlights(step.highlights);
+		setGuessedCells(step.guessedCells);
+		setNextStepInfo(step.nextStepInfo ?? null);
+	};
 
 	const loadManualSudoku = () => {
 		const input = window.prompt('Enter sudoku code');
@@ -28,6 +45,7 @@ export default function Home() {
 		setMessage("Sudoku loaded! I'll crush this one, nothing can beat me.");
 		setHighlights([]);
 		setGuessedCells([]);
+		setNextStepInfo(null);
 	};
 
 	const loadRandomSudoku = () => {
@@ -38,17 +56,25 @@ export default function Home() {
 		setMessage("Sudoku loaded! I'll crush this one, nothing can beat me.");
 		setHighlights([]);
 		setGuessedCells([]);
+		setNextStepInfo(null);
 	};
 
 	const goToNextStep = () => {
+		if (nextStepInfo) {
+			applyStep(nextStepInfo);
+			return;
+		}
+
 		const input = stepInput ?? createInitialStepInput(board);
 		const step = goManualStep(input);
 
-		setBoard(step.newBoard);
-		setStepInput(step.nextInput);
-		setMessage(step.message);
-		setHighlights(step.highlights);
-		setGuessedCells(step.guessedCells);
+		applyStep(step);
+	};
+
+	const cancelCurrentSudoku = () => {
+		setBoard(Array(81).fill([]));
+		setStepInput(null);
+		resetStepperDisplay();
 	};
 
 	const hasBoard = board.some((cell) => cell.length > 0);
@@ -75,7 +101,7 @@ export default function Home() {
 					{hasBoard ? (
 						<>
 							<Button onClick={goToNextStep}>Next Step</Button>
-							<Button variant='outline' onClick={() => setBoard(Array(81).fill([]))}>
+							<Button variant='outline' onClick={cancelCurrentSudoku}>
 								Cancel current sudoku
 							</Button>
 						</>
