@@ -106,7 +106,7 @@ export default function Home() {
 					>
 						neinja.dev
 					</Link>
-					. Not vibe-coded.
+					. Engine and UI not AI generated.
 				</div>
 			</div>
 			<div className='flex justify-center mt-8'>
