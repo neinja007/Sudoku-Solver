@@ -174,18 +174,32 @@ export const goManualStep = (input: StepInput): StepReturn => {
 
 	nextBoard[guessIndex] = [candidate];
 
-	return buildReturn({
+	// Step 2: guess applied, clean board
+	const guessStep = buildReturn({
 		message: `Let's assume that ${formatCell(guessIndex)} is ${candidate} and see if that works!`,
 		highlights: [guessIndex],
-		newBoard: nextBoard,
-		stage: 'guessing',
+		newBoard: getFixedNumbersBoard(nextBoard),
+		stage: 'fixedOnly',
 		branchStack: [...branchStack, nextFrame]
+	});
+
+	// Step 1: highlight the chosen cell on the still-visible candidates board
+	return buildReturn({
+		message: `No singles available — time to guess. ${formatCell(guessIndex)} has the fewest candidates (${guessCell.length}), so let's start there.`,
+		highlights: [guessIndex],
+		newBoard: candidatesBoard,
+		stage: 'candidatesDisplayed',
+		branchStack,
+		nextStepInfo: guessStep
 	});
 };
 
 const handleContradiction = (board: Board, branchStack: GuessFrame[], proof?: ContainerProof): StepReturn => {
 	const rejected: string[] = [];
 	const nextStack = cloneBranchStack(branchStack);
+	const proofHighlights = proof?.highlights ?? [];
+	// Show candidates only for the cells the proof cares about
+	const partialBoard = board.map((cell, i) => (cell.length === 1 || proofHighlights.includes(i) ? cell : []));
 
 	while (nextStack.length > 0) {
 		const frame = nextStack[nextStack.length - 1]!;
@@ -202,19 +216,30 @@ const handleContradiction = (board: Board, branchStack: GuessFrame[], proof?: Co
 				baseBoard: cloneBoard(frame.baseBoard)
 			};
 			const nextBoard = cloneBoard(frame.baseBoard);
-
 			nextBoard[frame.cellIndex] = [nextCandidate];
-			nextStack[nextStack.length - 1] = nextFrame;
 
+			// Build the updated stack for the new guess independently
+			const stackForNewGuess = cloneBranchStack(nextStack);
+			stackForNewGuess[stackForNewGuess.length - 1] = nextFrame;
+
+			// Step 2: new guess applied, clean board
+			const nextGuessStep = buildReturn({
+				message: `Let's now try ${formatCell(frame.cellIndex)} = ${nextCandidate} instead!`,
+				highlights: [frame.cellIndex],
+				newBoard: getFixedNumbersBoard(nextBoard),
+				stage: 'fixedOnly',
+				branchStack: stackForNewGuess
+			});
+
+			// Step 1: proof shown, partial candidates, original stack so all guessed cells stay lit
 			return buildReturn({
-				message: `${proof?.message ?? 'The guess therefore cannot work.'} We Reject ${rejected.join(', ')}. Let's now try ${formatCell(
-					frame.cellIndex
-				)} = ${nextCandidate}!`,
-				highlights: uniqueNumbers([...(proof?.highlights ?? []), frame.cellIndex]),
-				newBoard: nextBoard,
-				stage: 'backtracking',
-				branchStack: nextStack,
-				proof
+				message: `${proof?.message ?? 'The guess therefore cannot work.'} We can therefore rule out ${rejected.join(', ')}.`,
+				highlights: proofHighlights,
+				newBoard: partialBoard,
+				stage: 'candidatesDisplayed',
+				branchStack, // original — keeps all guessed cells highlighted
+				proof,
+				nextStepInfo: nextGuessStep
 			});
 		}
 
@@ -223,8 +248,8 @@ const handleContradiction = (board: Board, branchStack: GuessFrame[], proof?: Co
 
 	return buildReturn({
 		message: `${proof?.message ?? 'This board has a contradiction.'} There is nothing left to try! This is impossible!`,
-		highlights: proof?.highlights ?? [],
-		newBoard: board,
+		highlights: proofHighlights,
+		newBoard: partialBoard,
 		stage: 'impossible',
 		branchStack: [],
 		proof
