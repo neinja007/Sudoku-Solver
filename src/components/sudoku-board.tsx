@@ -4,14 +4,20 @@ import { cn } from '@/lib/utils';
 type SudokuBoardProps = {
 	board: string[][];
 	highlights: number[];
+	guessedCells?: number[];
 };
 
-const SudokuBoard = ({ board, highlights }: SudokuBoardProps) => {
+const SudokuBoard = ({ board, highlights, guessedCells = [] }: SudokuBoardProps) => {
 	const boxes = getBoxes(board);
 	const highlightBoxes = getBoxes(
 		Array(81)
 			.fill('0')
 			.map((_, i) => (highlights.includes(i) ? ['1'] : ['0']))
+	);
+	const guessedBoxes = getBoxes(
+		Array(81)
+			.fill('0')
+			.map((_, i) => (guessedCells.includes(i) ? ['1'] : ['0']))
 	);
 
 	return (
@@ -26,8 +32,9 @@ const SudokuBoard = ({ board, highlights }: SudokuBoardProps) => {
 								<div
 									key={i}
 									className={cn(
-										'outline outline-gray-500 -z-10 h-full w-full',
-										highlightBoxes[bi][i][0] === '1' ? 'bg-yellow-300' : ''
+										'outline outline-gray-500 h-full w-full',
+										highlightBoxes[bi][i][0] === '1' ? 'bg-yellow-600' : '',
+										guessedBoxes[bi][i][0] === '1' ? 'text-red-500' : ''
 									)}
 								>
 									{boxes[bi][i].length === 0 ? null : boxes[bi][i].length === 1 ? (
