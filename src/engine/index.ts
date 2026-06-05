@@ -29,7 +29,7 @@ const getIndices = (i: number) => {
 	return { ri, ci, bri, bci, bi };
 };
 
-const getBoxes = (board: string[][]) => {
+export const getBoxes = (board: string[][]) => {
 	const boxes = [];
 
 	for (let b = 0; b < 9; b++) {
