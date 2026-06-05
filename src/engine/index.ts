@@ -29,6 +29,16 @@ const getIndices = (i: number) => {
 	return { ri, ci, bri, bci, bi };
 };
 
+export type Stage = 'fixedOnly' | 'candidatesDisplayed' | 'locatedFewestCandidates';
+export type StepReturn = {
+	message: string;
+	highlights: number[];
+	newBoard: string[][];
+	stage: Stage;
+	nextStepInfo?: StepReturn;
+	guessedCells?: number[];
+};
+
 export const getBoxes = (board: string[][]) => {
 	const boxes = [];
 
@@ -40,32 +50,6 @@ export const getBoxes = (board: string[][]) => {
 };
 
 const getContainers = (board: string[][]) => [...getRows(board), ...getCols(board), ...getBoxes(board)];
-
-const prettyPrintSudoku = (board: string[][]) => {
-	const printableBoard = board.map((c) => (c.length > 1 ? '?' : c.length === 0 ? ' ' : c));
-
-	for (let br = 0; br < 3; br++) {
-		for (let sr = 0; sr < 3; sr++) {
-			const index = br * 27 + sr * 9;
-
-			console.log(
-				printableBoard.slice(index, index + 3).join(' ') +
-					' | ' +
-					printableBoard.slice(index + 3, index + 6).join(' ') +
-					' | ' +
-					printableBoard.slice(index + 6, index + 9).join(' ')
-			);
-		}
-
-		if (br !== 2) {
-			console.log(
-				Array.from({ length: 21 })
-					.map((_, i) => ((i + 2) % 8 === 0 ? '+' : '-'))
-					.join('')
-			);
-		}
-	}
-};
 
 const hasPossibleSolution = (missing: string[], candidateNumbers: string[][]): boolean => {
 	const candidates = candidateNumbers
@@ -141,19 +125,6 @@ const checkSudoku = (board: string[][]) => {
 		possibleSolution,
 		solved
 	};
-};
-
-const loadSudoku = async (board: string) => {
-	const sudoku = board
-		?.trim()
-		.split('')
-		.map((c) => (c === '0' ? [] : [c]));
-
-	if (sudoku?.length !== 81) {
-		throw new Error('Invalid sudoku');
-	}
-
-	return sudoku;
 };
 
 const getFixedNumbersBoard = (board: string[][]) => {
@@ -237,4 +208,76 @@ const solveBoard = (rawBoard: string[][]): false | string[][] => {
 	}
 
 	return false;
+};
+
+export const goNextStep = (board: string[][], stage: Stage, guessedCells: number[]): StepReturn => {
+	if (stage === 'fixedOnly') {
+		const candidatesBoard = findCellCandidates(board);
+
+		if (sameBoard(board, candidatesBoard)) {
+			return {
+				message: 'We have now found the candidates for each free cell!',
+				highlights: candidatesBoard.reduce(
+					(highlights: number[], cell, i) => (cell.length > 1 ? [...highlights, i] : highlights),
+					[]
+				),
+				newBoard: candidatesBoard,
+				stage: 'candidatesDisplayed'
+			};
+		} else {
+			return {
+				message: 'We have now found the candidates for each free cell!',
+				highlights: candidatesBoard.reduce(
+					(highlights: number[], cell, i) => (cell.length > 1 ? [...highlights, i] : highlights),
+					[]
+				),
+				newBoard: candidatesBoard,
+				stage: 'candidatesDisplayed',
+				nextStepInfo: {
+					message: 'There are the cells with only one candidate, which means that we can safely fill them in:',
+					highlights: board.reduce(
+						(highlights: number[], cell, i) =>
+							cell.length === 0 && candidatesBoard[i].length === 1 ? [...highlights, i] : highlights,
+						[]
+					),
+					newBoard: candidatesBoard,
+					stage: 'candidatesDisplayed'
+				}
+			};
+		}
+	}
+
+	if (stage === 'candidatesDisplayed') {
+		const boardString = board.join('');
+		const candidatesBoard = findCellCandidates(board);
+		const newCandidatesString = candidatesBoard.join('');
+		if (boardString === newCandidatesString) {
+			const smallestCandidateIndex = findSmallestCandidateIndex(candidatesBoard);
+			return {
+				message: "No cells with only one candidate! It's time to start structured guesswork.",
+				highlights: [],
+				newBoard: candidatesBoard,
+				stage: 'locatedFewestCandidates',
+				nextStepInfo: {
+					message: 'This is the cell with the fewest candidates, so it makes sense to check it first.',
+					highlights: [smallestCandidateIndex],
+					newBoard: candidatesBoard,
+					stage: 'locatedFewestCandidates',
+					nextStepInfo: {
+						message:
+							"Let's try the first candidate: " +
+							candidatesBoard[smallestCandidateIndex][0] +
+							' for this cell and see if it leads us to a solution.',
+						highlights: [smallestCandidateIndex],
+						newBoard: candidatesBoard,
+						stage: 'guessing',
+						guessedCells: [smallestCandidateIndex]
+					}
+				}
+			};
+		}
+	}
+	if (stage === 'locatedFewestCandidates') {
+		const smallestCandidateIndex = findSmallestCandidateIndex(board);
+	}
 };
