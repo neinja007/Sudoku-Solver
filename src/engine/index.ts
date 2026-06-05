@@ -1,5 +1,3 @@
-import Bun from 'bun';
-
 const numbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 const getRows = (board: string[][]) => {
@@ -145,62 +143,17 @@ const checkSudoku = (board: string[][]) => {
 	};
 };
 
-const loadSudokus = async (endIndex: number) => {
-	// const file = Bun.file('./big-data/sudoku.csv');
-	const file = Bun.file('./dataset/sample.csv');
-	const contents = await file.text();
-
-	const sudokus = contents
-		.split('\n')
-		.slice(0, endIndex + 1)
-		.map((s) => ({
-			problem: s
-				.split(',')[0]!
-				.trim()
-				.split('')
-				.map((c) => (c === '0' ? [] : [c])),
-			solution: s
-				.split(',')[1]!
-				.trim()
-				.split('')
-				.map((c) => (c === '0' ? [] : [c]))
-		}));
-
-	return sudokus;
-};
-
-const loadSudoku = async (index: number) => {
-	// const file = Bun.file('./big-data/sudoku.csv');
-	const file = Bun.file('./dataset/sample.csv');
-	const contents = await file.text();
-
-	const sudokus = contents.split('\n').slice(1);
-	const sudoku = sudokus[index];
-
-	if (!sudoku) {
-		throw new Error('No sudoku at index ' + index);
-	}
-
-	const [problemText, solutionText] = sudoku.split(',');
-
-	const problem = problemText
+const loadSudoku = async (board: string) => {
+	const sudoku = board
 		?.trim()
 		.split('')
 		.map((c) => (c === '0' ? [] : [c]));
 
-	const solution = solutionText
-		?.trim()
-		.split('')
-		.map((c) => (c === '0' ? [] : [c]));
-
-	if (problem?.length !== 81 || solution?.length !== 81) {
-		throw new Error('Invalid sudoku row at index ' + index);
+	if (sudoku?.length !== 81) {
+		throw new Error('Invalid sudoku');
 	}
 
-	return {
-		problem,
-		solution
-	};
+	return sudoku;
 };
 
 const getFixedNumbersBoard = (board: string[][]) => {
@@ -285,29 +238,3 @@ const solveBoard = (rawBoard: string[][]): false | string[][] => {
 
 	return false;
 };
-
-let count = 0;
-
-for (const { problem, solution } of await loadSudokus(2)) {
-	count++;
-	const solvedSudoku = solveBoard(problem);
-
-	if (!solvedSudoku) {
-		throw new Error('Could not solve sudoku ' + count);
-	}
-
-	if (solvedSudoku.join('') === solution.join('')) {
-		console.log('YES! Solved sudoku ' + count);
-		console.log(solution.join(''));
-	} else {
-		console.log('Wrong solution for sudoku ' + count);
-		prettyPrintSudoku(solvedSudoku);
-		prettyPrintSudoku(solution);
-	}
-}
-
-// prettyPrintSudoku(
-// 	'100007090030020008009600500005300900010080002600004000300000010040000007007000300'
-// 		.split('')
-// 		.map((c) => (c === '0' ? [] : [c]))
-// );
