@@ -6,6 +6,7 @@ import { sudokus } from '@/data';
 import { createInitialStepInput, goManualStep, type StepInput, type StepReturn } from '@/engine/stepper';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useEffect } from 'react';
 
 export default function Home() {
 	const [board, setBoard] = useState<string[][]>(Array(81).fill([]));
@@ -78,6 +79,18 @@ export default function Home() {
 	};
 
 	const hasBoard = board.some((cell) => cell.length > 0);
+
+	useEffect(() => {
+		const handleKeyDown = (e: KeyboardEvent) => {
+			if (e.key === 'Enter' && hasBoard) {
+				goToNextStep();
+			}
+		};
+
+		window.addEventListener('keydown', handleKeyDown);
+		return () => window.removeEventListener('keydown', handleKeyDown);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [hasBoard, stepInput, nextStepInfo]);
 
 	return (
 		<div>
