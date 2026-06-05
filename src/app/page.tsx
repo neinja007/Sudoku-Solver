@@ -3,11 +3,39 @@
 import SudokuBoard from '@/components/sudoku-board';
 import { Button } from '@/components/ui/button';
 import { sudokus } from '@/data';
+import { createInitialStepInput, goManualStep, type StepInput } from '@/engine/stepper';
 import Link from 'next/link';
 import { useState } from 'react';
 
 export default function Home() {
 	const [board, setBoard] = useState<string[][]>(Array(81).fill([]));
+	const [stepInput, setStepInput] = useState<StepInput | null>(null);
+	const [message, setMessage] = useState('');
+	const [highlights, setHighlights] = useState<number[]>([]);
+	const [guessedCells, setGuessedCells] = useState<number[]>([]);
+
+	const loadRandomSudoku = () => {
+		const nextBoard = sudokus[Math.floor(Math.random() * sudokus.length)].split('').map((c) => (c === '0' ? [] : [c]));
+
+		setBoard(nextBoard);
+		setStepInput(createInitialStepInput(nextBoard));
+		setMessage('Sudoku loaded. Hit Next Step to find the first candidates.');
+		setHighlights([]);
+		setGuessedCells([]);
+	};
+
+	const goToNextStep = () => {
+		const input = stepInput ?? createInitialStepInput(board);
+		const step = goManualStep(input);
+
+		setBoard(step.newBoard);
+		setStepInput(step.nextInput);
+		setMessage(step.message);
+		setHighlights(step.highlights);
+		setGuessedCells(step.guessedCells);
+	};
+
+	const hasBoard = board.some((cell) => cell.length > 0);
 
 	return (
 		<div>
@@ -27,33 +55,24 @@ export default function Home() {
 				</div>
 			</div>
 			<div className='flex justify-center mt-8'>
-				{board.flat().length > 0 ? (
-					<div>
-						<Button
-							onClick={() => {
-								setBoard(
-									sudokus[Math.floor(Math.random() * sudokus.length)].split('').map((c) => (c === '0' ? [] : [c]))
-								);
-							}}
-						>
-							Next Step
+				<div className='flex items-center gap-3'>
+					<Button onClick={hasBoard ? goToNextStep : loadRandomSudoku}>{hasBoard ? 'Next Step' : 'Load Random Sudoku'}</Button>
+					{hasBoard ? (
+						<Button variant='outline' onClick={loadRandomSudoku}>
+							Load New Sudoku
 						</Button>
-					</div>
-				) : (
-					<div>
-						<Button
-							onClick={() => {
-								setBoard(
-									sudokus[Math.floor(Math.random() * sudokus.length)].split('').map((c) => (c === '0' ? [] : [c]))
-								);
-							}}
-						>
-							Load Random Sudoku
-						</Button>
-					</div>
-				)}
+					) : null}
+				</div>
 			</div>
-			<div className='flex justify-center mt-5'>{<SudokuBoard board={board} highlights={[]} />}</div>
+			{message ? <div className='mx-auto mt-5 max-w-2xl text-center text-lg'>{message}</div> : null}
+			{stepInput && stepInput.branchStack.length > 0 ? (
+				<div className='mx-auto mt-2 max-w-2xl text-center text-sm text-gray-500'>
+					Branch depth: {stepInput.branchStack.length}
+				</div>
+			) : null}
+			<div className='flex justify-center mt-5'>
+				<SudokuBoard board={board} highlights={highlights} guessedCells={guessedCells} />
+			</div>
 		</div>
 	);
 }
