@@ -14,12 +14,28 @@ export default function Home() {
 	const [highlights, setHighlights] = useState<number[]>([]);
 	const [guessedCells, setGuessedCells] = useState<number[]>([]);
 
+	const loadManualSudoku = () => {
+		const input = window.prompt('Enter sudoku code');
+
+		if (!input || input.length !== 81 || !/^[0-9]+$/.test(input)) {
+			alert('Invalid sudoku code! Please enter a string of 81 digits (0 for empty cells).');
+			return;
+		}
+		const nextBoard = input.split('').map((c) => (c === '0' ? [] : [c]));
+
+		setBoard(nextBoard);
+		setStepInput(createInitialStepInput(nextBoard));
+		setMessage("Sudoku loaded! I'll crush this one, nothing can beat me.");
+		setHighlights([]);
+		setGuessedCells([]);
+	};
+
 	const loadRandomSudoku = () => {
 		const nextBoard = sudokus[Math.floor(Math.random() * sudokus.length)].split('').map((c) => (c === '0' ? [] : [c]));
 
 		setBoard(nextBoard);
 		setStepInput(createInitialStepInput(nextBoard));
-		setMessage('Sudoku loaded. Hit Next Step to find the first candidates.');
+		setMessage("Sudoku loaded! I'll crush this one, nothing can beat me.");
 		setHighlights([]);
 		setGuessedCells([]);
 	};
@@ -56,12 +72,19 @@ export default function Home() {
 			</div>
 			<div className='flex justify-center mt-8'>
 				<div className='flex items-center gap-3'>
-					<Button onClick={hasBoard ? goToNextStep : loadRandomSudoku}>{hasBoard ? 'Next Step' : 'Load Random Sudoku'}</Button>
 					{hasBoard ? (
-						<Button variant='outline' onClick={loadRandomSudoku}>
-							Load New Sudoku
-						</Button>
-					) : null}
+						<>
+							<Button onClick={goToNextStep}>Next Step</Button>
+							<Button variant='outline' onClick={() => setBoard(Array(81).fill([]))}>
+								Cancel current sudoku
+							</Button>
+						</>
+					) : (
+						<>
+							<Button onClick={loadRandomSudoku}>Solve Random Sudoku</Button>
+							<Button onClick={loadManualSudoku}>Load Sudoku</Button>
+						</>
+					)}
 				</div>
 			</div>
 			{message ? <div className='mx-auto mt-5 max-w-2xl text-center text-lg'>{message}</div> : null}
